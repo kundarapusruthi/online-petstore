@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - PetCare Store{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="height: 400px; object-fit: cover;">
+                {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 400px;">
+                        <i class="fas fa-box fa-5x text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title">{{ product.name }}</h2>
+                    <p class="text-muted">{{ product.category.name }}</p>
+                    
+                    <div class="mb-3">
+                        <h3 class="text-primary">${{ product.price }}</h3>
+                        {% if product.stock_quantity > 0 %}
+                            <span class="badge bg-success">In Stock ({{ product.stock_quantity }} available)</span>
+                        {% else %}
+                            <span class="badge bg-danger">Out of Stock</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h5>Description</h5>
+                        <p>{{ product.description }}</p>
+                    </div>
+                    
+                    {% if product.ingredients %}
+                        <div class="mb-3">
+                            <h5>Ingredients</h5>
+                            <p>{{ product.ingredients }}</p>
+                        </div>
+                    {% endif %}
+                    
+                    {% if product.usage_instructions %}
+                        <div class="mb-3">
+                            <h5>Usage Instructions</h5>
+                            <p>{{ product.usage_instructions }}</p>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <h5>Product Details</h5>
+                        <ul class="list-unstyled">
+                            <li><strong>Brand:</strong> {{ product.brand|default:"Not specified" }}</li>
+                            <li><strong>Weight:</strong> {{ product.weight|default:"Not specified" }}</li>
+                            <li><strong>Product Type:</strong> {{ product.get_product_type_display }}</li>
+                            <li><strong>SKU:</strong> {{ product.sku|default:"Not specified" }}</li>
+                        </ul>
+                    </div>
+                    
+                    {% if product.stock_quantity > 0 %}
+                        <form method="post" action="{% url 'store:cart_add' product.pk %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Quantity:</label>
+                                <input type="number" name="quantity" class="form-control" value="1" min="1" max="{{ product.stock_quantity }}">
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" id="wishlist-btn">
+                                    <i class="fas fa-heart"></i> Add to Wishlist
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> This product is currently out of stock.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product Reviews Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Customer Reviews</h4>
+                </div>
+                <div class="card-body">
+                    {% if product.reviews.exists %}
+                        {% for review in product.reviews.all %}
+                            <div class="border-bottom pb-3 mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <h6>{{ review.user.username }}</h6>
+                                    <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="mb-2">
+                                    {% for i in review.rating %}
+                                        <i class="fas fa-star text-warning"></i>
+                                    {% endfor %}
+                                    {% for i in review.empty_stars %}
+                                        <i class="far fa-star text-warning"></i>
+                                    {% endfor %}
+                                </div>
+                                <p>{{ review.comment }}</p>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <h4>Related Products</h4>
+                <div class="row">
+                    {% for related in related_products %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                {% if related.image %}
+                                    <img src="{{ related.image.url }}" class="card-img-top" alt="{{ related.name }}" style="height: 150px; object-fit: cover;">
+                                {% else %}
+                                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                                        <i class="fas fa-box fa-2x text-muted"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ related.name }}</h6>
+                                    <p class="card-text">${{ related.price }}</p>
+                                    <a href="{% url 'store:product_detail' related.pk %}" class="btn btn-sm btn-primary">View Details</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+document.getElementById('wishlist-btn')?.addEventListener('click', function() {
+    // AJAX call to add to wishlist
+    fetch(`/store/wishlist/add/{{ product.pk }}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            this.innerHTML = '<i class="fas fa-heart"></i> Added to Wishlist';
+            this.classList.remove('btn-outline-primary');
+            this.classList.add('btn-success');
+        }
+    });
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

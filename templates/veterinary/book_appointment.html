@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Appointment - PetCare Store{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Book Veterinary Appointment</h3>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <!-- Step 1: Select Pet -->
+                    <div class="appointment-step" id="step1">
+                        <h4 class="mb-3">Step 1: Select Your Pet</h4>
+                        <div class="row">
+                            {% for pet in user_pets %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card pet-selection-card" data-pet-id="{{ pet.id }}">
+                                        <div class="card-body">
+                                            <div class="d-flex align-items-center">
+                                                {% if pet.image %}
+                                                    <img src="{{ pet.image.url }}" class="rounded-circle me-3" alt="{{ pet.name }}" style="width: 60px; height: 60px; object-fit: cover;">
+                                                {% else %}
+                                                    <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                                        <i class="fas fa-paw text-white"></i>
+                                                    </div>
+                                                {% endif %}
+                                                <div>
+                                                    <h6 class="mb-0">{{ pet.name }}</h6>
+                                                    <small class="text-muted">{{ pet.species }} • {{ pet.age }} years</small>
+                                                    {% if pet.breed %}
+                                                        <br><small class="text-muted">{{ pet.breed }}</small>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div class="col-12">
+                                    <div class="alert alert-info">
+                                        <h5>No Pets Registered</h5>
+                                        <p>You need to register a pet before booking an appointment.</p>
+                                        <a href="{% url 'users:add_pet' %}" class="btn btn-primary">Add Your First Pet</a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if user_pets %}
+                            <div class="text-end mt-3">
+                                <button type="button" class="btn btn-primary" onclick="proceedToDoctorSelection()">Next: Select Doctor</button>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Step 2: Select Doctor -->
+                    <div class="appointment-step" id="step2" style="display: none;">
+                        <h4 class="mb-3">Step 2: Select Veterinarian</h4>
+                        <div class="row">
+                            {% for doctor in doctors %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card doctor-selection-card" data-doctor-id="{{ doctor.id }}" data-fee="{{ doctor.consultation_fee }}">
+                                        <div class="card-body">
+                                            <div class="d-flex align-items-start">
+                                                {% if doctor.profile_picture %}
+                                                    <img src="{{ doctor.profile_picture.url }}" class="rounded-circle me-3" alt="Dr. {{ doctor.user.last_name }}" style="width: 50px; height: 50px; object-fit: cover;">
+                                                {% else %}
+                                                    <div class="rounded-circle bg-success d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                                        <i class="fas fa-user-md text-white"></i>
+                                                    </div>
+                                                {% endif %}
+                                                <div class="flex-grow-1">
+                                                    <h6 class="mb-1">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}</h6>
+                                                    <small class="text-muted">{{ doctor.specialization }}</small><br>
+                                                    <small class="text-muted">{{ doctor.experience_years }} years experience</small><br>
+                                                    <small class="text-primary">Fee: ${{ doctor.consultation_fee }}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div class="col-12">
+                                    <div class="alert alert-warning">
+                                        <h5>No Available Doctors</h5>
+                                        <p>No verified veterinarians are currently available for appointments.</p>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if doctors %}
+                            <div class="d-flex justify-content-between mt-3">
+                                <button type="button" class="btn btn-outline-secondary" onclick="goBackToPetSelection()">Back</button>
+                                <button type="button" class="btn btn-primary" onclick="proceedToDateTime()">Next: Select Date & Time</button>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Step 3: Select Date & Time -->
+                    <div class="appointment-step" id="step3" style="display: none;">
+                        <h4 class="mb-3">Step 3: Select Date & Time</h4>
+                        <form method="post" id="appointmentForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="patient" id="selectedPetId">
+                            <input type="hidden" name="doctor" id="selectedDoctorId">
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.appointment_date.id_for_label }}" class="form-label">Appointment Date & Time *</label>
+                                    {{ form.appointment_date }}
+                                    {% if form.appointment_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_date.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.consultation_type.id_for_label }}" class="form-label">Consultation Type</label>
+                                    {{ form.consultation_type }}
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.symptoms.id_for_label }}" class="form-label">Symptoms / Reason for Visit *</label>
+                                {{ form.symptoms }}
+                                {% if form.symptoms.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.symptoms.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.notes.id_for_label }}" class="form-label">Additional Notes</label>
+                                {{ form.notes }}
+                            </div>
+                            
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h6>Consultation Fee: <span class="text-primary" id="consultationFee">$50.00</span></h6>
+                                    <small class="text-muted">Payment will be processed after appointment confirmation</small>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-outline-secondary" onclick="goBackToDoctorSelection()">Back</button>
+                                <button type="submit" class="btn btn-primary">Book Appointment</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Appointment Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <h5>Appointment Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div id="summaryContent">
+                        <p class="text-muted">Please select a pet to continue.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Add Pet -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>Need to Add a Pet?</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">Don't see your pet in the list?</p>
+                    <a href="{% url 'users:add_pet' %}" class="btn btn-sm btn-outline-primary w-100">Add New Pet</a>
+                </div>
+            </div>
+            
+            <!-- Help Section -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>Booking Help</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="fas fa-info-circle text-primary"></i> <small>Select your pet first</small></li>
+                        <li class="mb-2"><i class="fas fa-info-circle text-primary"></i> <small>Choose a veterinarian</small></li>
+                        <li class="mb-2"><i class="fas fa-info-circle text-primary"></i> <small>Pick date and time</small></li>
+                        <li class="mb-0"><i class="fas fa-info-circle text-primary"></i> <small>Describe symptoms</small></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.pet-selection-card, .doctor-selection-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.pet-selection-card:hover, .doctor-selection-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.pet-selection-card.selected, .doctor-selection-card.selected {
+    border-color: #007bff;
+    background-color: #e3f2fd;
+}
+
+.appointment-step {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+let selectedPet = null;
+let selectedDoctor = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize pet selection
+    document.querySelectorAll('.pet-selection-card').forEach(card => {
+        card.addEventListener('click', function() {
+            selectPet(this);
+        });
+    });
+    
+    // Initialize doctor selection
+    document.querySelectorAll('.doctor-selection-card').forEach(card => {
+        card.addEventListener('click', function() {
+            selectDoctor(this);
+        });
+    });
+});
+
+function selectPet(card) {
+    // Remove previous selection
+    document.querySelectorAll('.pet-selection-card').forEach(c => c.classList.remove('selected'));
+    
+    // Add selection to clicked card
+    card.classList.add('selected');
+    selectedPet = card.dataset.petId;
+    
+    // Update summary
+    updateSummary();
+}
+
+function selectDoctor(card) {
+    // Remove previous selection
+    document.querySelectorAll('.doctor-selection-card').forEach(c => c.classList.remove('selected'));
+    
+    // Add selection to clicked card
+    card.classList.add('selected');
+    selectedDoctor = card.dataset.doctorId;
+    
+    // Update consultation fee
+    const fee = card.dataset.fee || '50.00';
+    document.getElementById('consultationFee').textContent = '$' + fee;
+    
+    // Update summary
+    updateSummary();
+}
+
+function proceedToDoctorSelection() {
+    if (!selectedPet) {
+        alert('Please select a pet first.');
+        return;
+    }
+    
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+    updateSummary();
+}
+
+function goBackToPetSelection() {
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+}
+
+function proceedToDateTime() {
+    if (!selectedDoctor) {
+        alert('Please select a doctor first.');
+        return;
+    }
+    
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step3').style.display = 'block';
+    
+    // Set hidden field values
+    document.getElementById('selectedPetId').value = selectedPet;
+    document.getElementById('selectedDoctorId').value = selectedDoctor;
+    
+    updateSummary();
+}
+
+function goBackToDoctorSelection() {
+    document.getElementById('step3').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+}
+
+function updateSummary() {
+    const summaryContent = document.getElementById('summaryContent');
+    let summaryHTML = '';
+    
+    if (selectedPet) {
+        const petCard = document.querySelector(`[data-pet-id="${selectedPet}"]`);
+        const petName = petCard.querySelector('h6').textContent;
+        summaryHTML += `<p><strong>Pet:</strong> ${petName}</p>`;
+    }
+    
+    if (selectedDoctor) {
+        const doctorCard = document.querySelector(`[data-doctor-id="${selectedDoctor}"]`);
+        const doctorName = doctorCard.querySelector('h6').textContent;
+        const fee = doctorCard.dataset.fee || '50.00';
+        summaryHTML += `<p><strong>Doctor:</strong> ${doctorName}</p>`;
+        summaryHTML += `<p><strong>Consultation Fee:</strong> $${fee}</p>`;
+    }
+    
+    if (!summaryHTML) {
+        summaryHTML = '<p class="text-muted">Please select a pet to continue.</p>';
+    }
+    
+    summaryContent.innerHTML = summaryHTML;
+}
+</script>
+{% endblock %}

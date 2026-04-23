@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - PetCare Store{% endblock %}
+
+{% block content %}
+<div class="jumbotron bg-primary text-white p-5 rounded mb-4">
+    <div class="container">
+        <h1 class="display-4">Welcome to PetCare Store</h1>
+        <p class="lead">Your trusted partner for pet products and veterinary care</p>
+        <hr class="my-4">
+        <p>Browse our extensive collection of pet products and book appointments with experienced veterinary doctors.</p>
+        <a class="btn btn-light btn-lg" href="{% url 'store:product_list' %}" role="button">Shop Now</a>
+        <a class="btn btn-outline-light btn-lg ms-2" href="{% url 'veterinary:doctor_list' %}" role="button">Book Appointment</a>
+    </div>
+</div>
+
+<!-- Featured Products Section -->
+<section class="mb-5">
+    <h2 class="text-center mb-4">Featured Products</h2>
+    <div class="row">
+        {% for product in featured_products %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    {% if product.image %}
+                        <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-box fa-3x text-muted"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text">{{ product.description|truncatewords:20 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="h5 text-primary">${{ product.price }}</span>
+                            <a href="{% url 'store:product_detail' product.pk %}" class="btn btn-outline-primary">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center">
+                <p class="text-muted">No featured products available at the moment.</p>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="text-center mt-4">
+        <a href="{% url 'store:product_list' %}" class="btn btn-primary">View All Products</a>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="mb-5">
+    <h2 class="text-center mb-4">Shop by Category</h2>
+    <div class="row">
+        {% for category in categories %}
+            <div class="col-md-3 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ category.name }}</h5>
+                        <p class="card-text">{{ category.description|truncatewords:10 }}</p>
+                        <a href="{% url 'store:product_list' %}?category={{ category.slug }}" class="btn btn-outline-primary">Shop Now</a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center">
+                <p class="text-muted">No categories available.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Services Section -->
+<section class="bg-light p-5 rounded mb-5">
+    <h2 class="text-center mb-4">Our Services</h2>
+    <div class="row">
+        <div class="col-md-4 text-center mb-4">
+            <i class="fas fa-shopping-bag fa-3x text-primary mb-3"></i>
+            <h4>Pet Products</h4>
+            <p>Wide range of quality pet food, toys, accessories, and more.</p>
+        </div>
+        <div class="col-md-4 text-center mb-4">
+            <i class="fas fa-user-md fa-3x text-primary mb-3"></i>
+            <h4>Veterinary Care</h4>
+            <p>Experienced veterinarians available for consultations and treatments.</p>
+        </div>
+        <div class="col-md-4 text-center mb-4">
+            <i class="fas fa-truck fa-3x text-primary mb-3"></i>
+            <h4>Fast Delivery</h4>
+            <p>Quick and reliable delivery of pet products to your doorstep.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

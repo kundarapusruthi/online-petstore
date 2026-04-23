@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+
+{% block title %}Consultation Chat - PetCare Store{% endblock %}
+
+{% block content %}
+<div class="container-fluid h-100">
+    <div class="row h-100">
+        <!-- Chat Sidebar -->
+        <div class="col-md-3 border-right">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5>Appointment Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6>Pet: {{ appointment.patient.name }}</h6>
+                        <small class="text-muted">{{ appointment.patient.species }} • {{ appointment.patient.age }} years</small>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Doctor: Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}</h6>
+                        <small class="text-muted">{{ appointment.doctor.specialization }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Date: {{ appointment.appointment_date|date:"F d, Y" }}</h6>
+                        <small class="text-muted">{{ appointment.appointment_date|time:"g:i A" }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Status: {{ appointment.get_status_display }}</h6>
+                        <span class="badge bg-{{ appointment.status_color }}">{{ appointment.status }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Symptoms:</h6>
+                        <small>{{ appointment.symptoms|truncatewords:15 }}</small>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-outline-primary btn-sm w-100" onclick="toggleVideoCall()">
+                        <i class="fas fa-video"></i> Start Video Call
+                    </button>
+                    <a href="{% url 'veterinary:appointment_detail' appointment.pk %}" class="btn btn-outline-secondary btn-sm w-100 mt-2">
+                        <i class="fas fa-arrow-left"></i> Back to Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Chat Area -->
+        <div class="col-md-9">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>Consultation Chat</h5>
+                    <div>
+                        <span class="badge bg-success" id="connectionStatus">Connected</span>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="toggleChatInfo()">
+                            <i class="fas fa-info-circle"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Chat Messages -->
+                <div class="card-body p-0" style="height: calc(100vh - 200px); overflow-y: auto;">
+                    <div id="chatMessages" class="p-3">
+                        <!-- Welcome Message -->
+                        <div class="text-center mb-3">
+                            <div class="d-inline-block bg-light rounded p-3">
+                                <h6>Consultation Started</h6>
+                                <small class="text-muted">Dr. {{ appointment.doctor.user.first_name }} will join shortly</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Messages will be loaded here -->
+                        {% for message in chat_messages %}
+                            <div class="message mb-3 {% if message.sender == request.user %}text-end{% else %}text-start{% endif %}">
+                                <div class="d-inline-block {% if message.sender == request.user %}bg-primary text-white{% else %}bg-light{% endif %} rounded p-2" style="max-width: 70%;">
+                                    <div class="fw-bold">{{ message.sender.get_full_name }}</div>
+                                    <div>{{ message.message }}</div>
+                                    <small>{{ message.created_at|time:"g:i A" }}</small>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="text-center text-muted">
+                                <i class="fas fa-comments fa-3x mb-3"></i>
+                                <p>Start the conversation by sending a message</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Message Input -->
+                <div class="card-footer">
+                    <form id="messageForm" class="d-flex">
+                        <input type="text" class="form-control" id="messageInput" placeholder="Type your message..." required>
+                        <button type="submit" class="btn btn-primary ms-2">
+                            <i class="fas fa-paper-plane"></i> Send
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Video Call Modal -->
+<div class="modal fade" id="videoCallModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Video Consultation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <div class="bg-dark rounded" style="height: 400px; display: flex; align-items: center; justify-content: center;">
+                        <div class="text-white">
+                            <i class="fas fa-video fa-3x mb-3"></i>
+                            <h6>Video Call Feature</h6>
+                            <p>Video call integration would be implemented here</p>
+                            <button class="btn btn-success">Start Call</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chat Info Modal -->
+<div class="modal fade" id="chatInfoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chat Information</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Consultation Guidelines:</h6>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Be respectful and professional</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Provide clear and concise information</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Ask questions about your pet's condition</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Follow doctor's recommendations</li>
+                    <li class="mb-0"><i class="fas fa-check text-success"></i> Emergency? Call the clinic directly</li>
+                </ul>
+                
+                <h6 class="mt-4">Contact Information:</h6>
+                <p><strong>Clinic:</strong> PetCare Veterinary Clinic</p>
+                <p><strong>Phone:</strong> +1-555-PETCARE</p>
+                <p><strong>Emergency:</strong> +1-555-EMERGENCY</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.message {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.bg-scheduled { background-color: #6c757d !important; }
+.bg-confirmed { background-color: #198754 !important; }
+.bg-in_progress { background-color: #0dcaf0 !important; }
+.bg-completed { background-color: #6f42c1 !important; }
+.bg-cancelled { background-color: #dc3545 !important; }
+.bg-no_show { background-color: #fd7e14 !important; }
+
+#chatMessages {
+    background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+}
+
+.typing-indicator {
+    display: inline-block;
+    padding: 8px 12px;
+    background: #e9ecef;
+    border-radius: 15px;
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.typing-indicator span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6c757d;
+    margin: 0 2px;
+    animation: typing 1.4s infinite;
+}
+
+.typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+}
+</style>
+
+<script>
+let chatSocket = null;
+let currentUserId = {{ request.user.id }};
+let appointmentId = {{ appointment.id }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize chat
+    initializeChat();
+    
+    // Message form submission
+    document.getElementById('messageForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        sendMessage();
+    });
+    
+    // Auto-scroll to bottom
+    scrollToBottom();
+});
+
+function initializeChat() {
+    // In a real implementation, this would connect to WebSocket
+    // For now, we'll simulate the connection
+    console.log('Chat initialized for appointment', appointmentId);
+    
+    // Simulate doctor joining after 2 seconds
+    setTimeout(() => {
+        addSystemMessage('Dr. {{ appointment.doctor.user.first_name }} has joined the chat');
+    }, 2000);
+}
+
+function sendMessage() {
+    const messageInput = document.getElementById('messageInput');
+    const message = messageInput.value.trim();
+    
+    if (message) {
+        // Add message to chat (in real implementation, send via WebSocket)
+        addMessageToChat(currentUserId, '{{ request.user.get_full_name }}', message, true);
+        
+        // Clear input
+        messageInput.value = '';
+        
+        // Simulate doctor response
+        setTimeout(() => {
+            simulateDoctorResponse(message);
+        }, 1000 + Math.random() * 2000);
+    }
+}
+
+function addMessageToChat(userId, username, message, isCurrentUser) {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message mb-3 ${isCurrentUser ? 'text-end' : 'text-start'}`;
+    
+    messageDiv.innerHTML = `
+        <div class="d-inline-block ${isCurrentUser ? 'bg-primary text-white' : 'bg-light'} rounded p-2" style="max-width: 70%;">
+            <div class="fw-bold">${username}</div>
+            <div>${message}</div>
+            <small>${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</small>
+        </div>
+    `;
+    
+    chatMessages.appendChild(messageDiv);
+    scrollToBottom();
+}
+
+function addSystemMessage(message) {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'text-center mb-3';
+    
+    messageDiv.innerHTML = `
+        <div class="d-inline-block bg-info text-white rounded p-2">
+            <small><i class="fas fa-info-circle"></i> ${message}</small>
+        </div>
+    `;
+    
+    chatMessages.appendChild(messageDiv);
+    scrollToBottom();
+}
+
+function simulateDoctorResponse(userMessage) {
+    const responses = [
+        "I understand your concern. Let me help you with that.",
+        "That's a good question. Based on what you've described...",
+        "I recommend scheduling a follow-up examination.",
+        "Have you noticed any other symptoms?",
+        "This is quite common in pets. Here's what we can do...",
+        "Let me check your pet's medical history.",
+        "I'll need to examine your pet to give you a proper diagnosis.",
+        "For now, please monitor the situation and let me know if it worsens.",
+        "That sounds concerning. When did this start?"
+    ];
+    
+    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+    addMessageToChat(
+        {{ appointment.doctor.user.id }},
+        'Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}',
+        randomResponse,
+        false
+    );
+}
+
+function scrollToBottom() {
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function toggleVideoCall() {
+    const modal = new bootstrap.Modal(document.getElementById('videoCallModal'));
+    modal.show();
+}
+
+function toggleChatInfo() {
+    const modal = new bootstrap.Modal(document.getElementById('chatInfoModal'));
+    modal.show();
+}
+
+// Simulate typing indicator
+function showTypingIndicator() {
+    const chatMessages = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message mb-3 text-start';
+    typingDiv.id = 'typingIndicator';
+    
+    typingDiv.innerHTML = `
+        <div class="d-inline-block bg-light rounded p-2">
+            <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    `;
+    
+    chatMessages.appendChild(typingDiv);
+    scrollToBottom();
+    
+    setTimeout(() => {
+        typingDiv.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

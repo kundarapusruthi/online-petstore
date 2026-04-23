@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Veterinary Doctors - PetCare Store{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Our Veterinary Doctors</h1>
+    <p class="lead">Book consultations with experienced and certified veterinarians.</p>
+    
+    <div class="row">
+        {% for doctor in doctors %}
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="row g-0">
+                        <div class="col-md-4">
+                            {% if doctor.profile_picture %}
+                                <img src="{{ doctor.profile_picture.url }}" class="img-fluid rounded-start" alt="{{ doctor.user.get_full_name }}">
+                            {% else %}
+                                <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                                    <i class="fas fa-user-md fa-3x text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <div class="card-body">
+                                <h5 class="card-title">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}</h5>
+                                <p class="card-text">
+                                    <strong>Specialization:</strong> {{ doctor.specialization }}<br>
+                                    <strong>Experience:</strong> {{ doctor.experience_years }} years<br>
+                                    <strong>Consultation Fee:</strong> ${{ doctor.consultation_fee }}
+                                </p>
+                                <p class="card-text">{{ doctor.bio|truncatewords:20 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge {% if doctor.verification_status == 'verified' %}bg-success{% elif doctor.verification_status == 'pending' %}bg-warning{% else %}bg-danger{% endif %}">
+                                        {{ doctor.get_verification_status_display }}
+                                    </span>
+                                    {% if doctor.verification_status == 'verified' %}
+                                        <a href="{% url 'veterinary:book_appointment' %}" class="btn btn-primary">Book Appointment</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <h4>No doctors available</h4>
+                    <p>Please check back later as we are adding more qualified veterinarians to our team.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <div class="text-center mt-4">
+        <a href="{% url 'veterinary:book_appointment' %}" class="btn btn-lg btn-primary">Book an Appointment</a>
+    </div>
+</div>
+{% endblock %}

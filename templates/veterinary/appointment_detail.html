@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Appointment Details - PetCare Store{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3>Appointment Details</h3>
+                    <span class="badge bg-{{ appointment.status_color }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Pet Information</h5>
+                            <div class="d-flex align-items-center mb-3">
+                                {% if appointment.patient.image %}
+                                    <img src="{{ appointment.patient.image.url }}" class="rounded-circle me-3" alt="{{ appointment.patient.name }}" style="width: 60px; height: 60px; object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                        <i class="fas fa-paw text-white"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-0">{{ appointment.patient.name }}</h6>
+                                    <small class="text-muted">{{ appointment.patient.species }} • {{ appointment.patient.age }} years old</small>
+                                    {% if appointment.patient.breed %}
+                                        <br><small class="text-muted">{{ appointment.patient.breed }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5>Doctor Information</h5>
+                            <div class="d-flex align-items-center mb-3">
+                                {% if appointment.doctor.profile_picture %}
+                                    <img src="{{ appointment.doctor.profile_picture.url }}" class="rounded-circle me-3" alt="Dr. {{ appointment.doctor.user.last_name }}" style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle bg-success d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                        <i class="fas fa-user-md text-white"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-0">Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}</h6>
+                                    <small class="text-muted">{{ appointment.doctor.specialization }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Appointment Details</h5>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <strong>Date & Time:</strong><br>
+                                    {{ appointment.appointment_date|date:"F d, Y" }} at {{ appointment.appointment_date|time:"g:i A" }}
+                                </li>
+                                <li class="mb-2">
+                                    <strong>Consultation Type:</strong><br>
+                                    {{ appointment.get_consultation_type_display }}
+                                </li>
+                                <li class="mb-2">
+                                    <strong>Consultation Fee:</strong><br>
+                                    ${{ appointment.consultation_fee }}
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5>Symptoms & Notes</h5>
+                            <div class="mb-3">
+                                <strong>Symptoms:</strong>
+                                <p>{{ appointment.symptoms }}</p>
+                            </div>
+                            {% if appointment.notes %}
+                                <div class="mb-3">
+                                    <strong>Additional Notes:</strong>
+                                    <p>{{ appointment.notes }}</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Payment Status</h5>
+                            {% if appointment.payment_status %}
+                                <span class="badge bg-success">Paid</span>
+                            {% else %}
+                                <span class="badge bg-warning">Pending Payment</span>
+                                <button class="btn btn-sm btn-primary mt-2">Pay Now</button>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5>Actions</h5>
+                            <div class="d-grid gap-2">
+                                {% if appointment.status == 'scheduled' %}
+                                    <button class="btn btn-outline-primary btn-sm">Reschedule</button>
+                                    <button class="btn btn-outline-danger btn-sm">Cancel</button>
+                                {% endif %}
+                                {% if appointment.status == 'confirmed' %}
+                                    <button class="btn btn-primary btn-sm">Start Video Call</button>
+                                {% endif %}
+                                <a href="{% url 'veterinary:appointment_list' %}" class="btn btn-outline-secondary btn-sm">Back to Appointments</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Consultation Chat</h5>
+                </div>
+                <div class="card-body">
+                    {% if appointment.consultationchat %}
+                        <p class="text-muted">Chat room is available for this appointment.</p>
+                        <a href="{% url 'veterinary:consultation_chat' appointment.pk %}" class="btn btn-primary w-100">Join Chat Room</a>
+                    {% else %}
+                        <p class="text-muted">Chat room will be available closer to appointment time.</p>
+                        <a href="{% url 'veterinary:consultation_chat' appointment.pk %}" class="btn btn-outline-primary w-100">Open Chat</a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>Important Information</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-clock text-primary"></i>
+                            <small>Please arrive 10 minutes before your appointment</small>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-file-medical text-primary"></i>
+                            <small>Bring any previous medical records</small>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-phone text-primary"></i>
+                            <small>Call if you need to reschedule</small>
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-credit-card text-primary"></i>
+                            <small>Payment due at time of service</small>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
